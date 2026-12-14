@@ -188,6 +188,25 @@
     #play #pal{grid-column:2;grid-row:3;width:auto;justify-content:flex-start;margin-top:12px}
     #play #hint{grid-column:2;grid-row:4;text-align:left}
   }
+  .mode.puzzle{background:linear-gradient(120deg,#7e57c2,#42a5f5);color:#fff;box-shadow:0 3px 0 #5e35b1}
+  .mode.puzzle small{color:#fff;opacity:.92}
+  .pzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;width:min(820px,100%)}
+  .pzc{background:var(--card);border-radius:20px;padding:10px;box-shadow:0 3px 0 #e8dfd2;display:flex;flex-direction:column;gap:6px;align-items:center;position:relative}
+  .pzc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+  .pzc span{font-weight:800;font-size:15px;text-align:center}
+  .pzc .badge{position:absolute;top:4px;left:4px;background:#2fbf71;color:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:13px}
+  .pzc .del{position:absolute;top:4px;right:4px;background:#ffe3dd;color:#c0392b;border-radius:12px;padding:4px 9px;font-weight:800;font-size:14px}
+  .pzc .del.sure{background:#e53935;color:#fff}
+  .pzc.add{border:3px dashed #e3dccf;box-shadow:none;background:transparent;justify-content:center;min-height:160px;font-size:40px}
+  #pzArea{position:relative;touch-action:none;width:100%;flex:1;min-height:300px}
+  #pzBoard{position:absolute;border-radius:10px;background:#fffdf9 center/100% 100% no-repeat;box-shadow:inset 0 0 0 3px #e3dccf}
+  #pzBoard.ghost::before{content:"";position:absolute;inset:0;background:inherit;background-image:var(--pzimg);background-size:100% 100%;opacity:.28;border-radius:10px}
+  .piece{position:absolute;left:0;top:0;touch-action:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));pointer-events:none}
+  .piece.placed{filter:none}
+  .piece.drag{filter:drop-shadow(0 10px 10px rgba(0,0,0,.35))}
+  #pzPeek{position:absolute;display:none;border-radius:10px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
+  #pzPeek.on{display:block}
+  #pzWin .winbox img{width:100%;border-radius:14px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -251,6 +270,36 @@
   <div class="pics" id="pics"></div>
 </section>
 
+<!-- PUZZLE: SCELTA -->
+<section class="screen" id="pzPick">
+  <div class="bar">
+    <button class="back" data-go="home" aria-label="Indietro">←</button>
+    <div class="t">🧩 Puzzle – scegli un'immagine</div>
+  </div>
+  <div class="filters">
+    <div class="frow"><b>Pezzi</b><div class="chips" id="pzChips"></div></div>
+  </div>
+  <button class="cont" id="pzCont" style="display:none">
+    <div style="font-size:40px">🧩</div>
+    <div><b>Continua il puzzle</b><small id="pzContInfo"></small></div>
+    <div class="go">▶️</div>
+  </button>
+  <div id="pzLists" style="width:min(820px,100%)"></div>
+  <input type="file" id="pzFile" accept="image/*" style="display:none">
+</section>
+
+<!-- PUZZLE: GIOCO -->
+<section class="screen" id="pzPlay">
+  <div class="bar">
+    <button class="back" id="pzBack" aria-label="Indietro">←</button>
+    <div class="t" id="pzTitle"></div>
+    <div class="pill" id="pzProg">0/0</div>
+    <button class="help" id="pzGhost" aria-label="Immagine di aiuto">👁️</button>
+    <button class="help" id="pzEye" aria-label="Guarda l'immagine">🖼️</button>
+  </div>
+  <div id="pzArea"><div id="pzBoard"></div><img id="pzPeek" alt=""></div>
+</section>
+
 <!-- GIOCO -->
 <section class="screen" id="play">
   <div class="bar">
@@ -302,6 +351,17 @@
     <button class="big" id="nextBtn">Un altro disegno</button>
     <button class="big alt" id="pickBtn">Scegli un disegno</button>
     <button class="big alt" id="homeBtn">Cambia gioco</button>
+  </div>
+</div>
+
+<div class="win" id="pzWin">
+  <div class="winbox">
+    <div style="font-size:54px">🧩🎉</div>
+    <h2 id="pzWinT">Fantastico!</h2>
+    <p style="color:var(--muted);margin:0" id="pzWinS"></p>
+    <img id="pzWinImg" alt="">
+    <button class="big" id="pzNext">Un altro puzzle</button>
+    <button class="big alt" id="pzToList">Scegli un'immagine</button>
   </div>
 </div>
 
@@ -493,6 +553,7 @@ function show(id){
   if(id==="home") renderHome();
   if(id==="pick") renderPick();
   if(id==="free") fInit();
+  if(id==="pzPick") renderPzPick();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
@@ -599,6 +660,10 @@ function renderHome(){
   fb.innerHTML = `<div class="ico">🖍️</div><b>Disegno libero</b><small>Disegna quello che vuoi, con tutti i colori</small>`;
   fb.onclick = () => { say("Disegno libero"); show("free"); };
   m.appendChild(fb);
+  const pb = document.createElement("button"); pb.className = "mode puzzle";
+  pb.innerHTML = `<div class="ico">🧩</div><b>Puzzle</b><small>Rimetti insieme i pezzi dell'immagine</small>`;
+  pb.onclick = () => { say("Puzzle"); show("pzPick"); };
+  m.insertBefore(pb, m.firstChild);
 }
 $("#chgBtn").onclick = () => show("who");
 
@@ -1161,6 +1226,305 @@ $("#fSave").onclick = () => {
     say("Disegno salvato!");
   }, "image/png");
 };
+
+/* ================== PUZZLE ================== */
+const PUZZLES = [
+  {id:"albero-natale", name:"L'albero di Natale", cat:"natale"},
+  {id:"pupazzo", name:"Il pupazzo di neve", cat:"natale"},
+  {id:"slitta", name:"La slitta di Babbo Natale", cat:"natale"},
+  {id:"zenzero", name:"La casetta di pan di zenzero", cat:"natale"},
+  {id:"fattoria", name:"La fattoria", cat:"bimbi"},
+  {id:"mare", name:"In fondo al mare", cat:"bimbi"},
+  {id:"spazio", name:"Nello spazio", cat:"bimbi"},
+  {id:"giardino", name:"Il giardino dell'arcobaleno", cat:"bimbi"},
+  {id:"dinosauro", name:"Il dinosauro", cat:"bimbi"},
+  {id:"castello", name:"Il castello delle fiabe", cat:"bimbi"},
+  {id:"treno", name:"Il trenino", cat:"bimbi"},
+  {id:"gufo", name:"Il gufo nel bosco", cat:"bimbi"}
+].map(x => Object.assign(x, {src:"puzzles/" + x.id + ".jpg"}));
+const PZ_SIZES = [{n:4,c:2,r:2},{n:6,c:3,r:2},{n:9,c:3,r:3},{n:12,c:4,r:3},{n:16,c:4,r:4},{n:20,c:5,r:4},{n:30,c:6,r:5}];
+function pzP(){
+  const p = me(); if(!p) return null;
+  if(!p.pzN) p.pzN = p.level===1 ? 6 : p.level===2 ? 12 : 20;
+  if(!p.pzDone) p.pzDone = {};
+  if(!p.pzPhotos) p.pzPhotos = [];
+  return p;
+}
+const pzAll = p => [...PUZZLES, ...p.pzPhotos];
+const pzById = (p,id) => pzAll(p).find(x => x.id===id);
+
+function renderPzPick(){
+  const p = pzP(); if(!p){ show("who"); return; }
+  const ch = $("#pzChips"); ch.innerHTML = "";
+  PZ_SIZES.forEach(s => {
+    const b = document.createElement("button"); b.className = "chip" + (p.pzN===s.n ? " sel" : "");
+    b.textContent = s.n;
+    b.onclick = () => { p.pzN = s.n; savePlayers(); say(s.n + " pezzi"); renderPzPick(); };
+    ch.appendChild(b);
+  });
+  const sv = p.pzSave, cb = $("#pzCont");
+  const svImg = sv && pzById(p, sv.id);
+  if(svImg){
+    cb.style.display = "";
+    $("#pzContInfo").textContent = `${svImg.name} · ${sv.n} pezzi · ${sv.placed.length} già messi`;
+    cb.onclick = () => pzStart(svImg, sv.n, sv);
+  } else cb.style.display = "none";
+  const box = $("#pzLists"); box.innerHTML = "";
+  const groups = [
+    {t:"🎄 Puzzle di Natale", cls:"sect xmas", list:PUZZLES.filter(x => x.cat==="natale")},
+    {t:"🧸 Per bambini", cls:"sect", list:PUZZLES.filter(x => x.cat==="bimbi")},
+    {t:"📷 Le mie foto", cls:"sect", list:p.pzPhotos, photos:true}
+  ];
+  groups.forEach(g => {
+    const hd = document.createElement("div"); hd.className = g.cls; hd.textContent = g.t; box.appendChild(hd);
+    const grid = document.createElement("div"); grid.className = "pzgrid"; box.appendChild(grid);
+    g.list.forEach(im => {
+      const c = document.createElement("button"); c.className = "pzc";
+      const i = document.createElement("img"); i.src = im.src; i.alt = ""; i.loading = "lazy";
+      const s = document.createElement("span"); s.textContent = im.name;
+      c.append(i, s);
+      if(p.pzDone[im.id]){ const bd = document.createElement("div"); bd.className = "badge"; bd.textContent = "✓ " + p.pzDone[im.id]; c.appendChild(bd); }
+      if(g.photos){
+        const d = document.createElement("div"); d.className = "del"; d.textContent = "✕";
+        d.onclick = ev => {
+          ev.stopPropagation();
+          if(!d.classList.contains("sure")){ d.classList.add("sure"); d.textContent = "Elimina?"; return; }
+          p.pzPhotos = p.pzPhotos.filter(x => x.id!==im.id);
+          if(p.pzSave && p.pzSave.id===im.id) p.pzSave = null;
+          savePlayers(); renderPzPick();
+        };
+        c.appendChild(d);
+      }
+      c.onclick = () => pzStart(im, p.pzN);
+      grid.appendChild(c);
+    });
+    if(g.photos){
+      const a = document.createElement("button"); a.className = "pzc add";
+      a.innerHTML = `📷<span>Fai un puzzle<br>con una tua foto</span>`;
+      a.onclick = () => $("#pzFile").click();
+      grid.appendChild(a);
+    }
+  });
+}
+$("#pzFile").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const W = 1024, H = 768, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const r = Math.max(W/im.naturalWidth, H/im.naturalHeight), w = im.naturalWidth*r, h = im.naturalHeight*r;
+    cv.getContext("2d").drawImage(im, (W-w)/2, (H-h)/2, w, h);
+    URL.revokeObjectURL(url);
+    const p = pzP(); if(!p) return;
+    if(p.pzPhotos.length>=8) p.pzPhotos.shift();
+    p.pzPhotos.push({id:"ph"+Date.now().toString(36), name:"La mia foto " + (p.pzPhotos.length+1), cat:"foto", src:cv.toDataURL("image/jpeg", .8)});
+    savePlayers();
+    if(!store.get("cei-players", []).some(x => x.id===p.id && x.pzPhotos && x.pzPhotos.length===p.pzPhotos.length)){
+      p.pzPhotos.pop(); alertBox("La memoria dell'iPad per le foto è piena: elimina una foto e riprova.");
+    }
+    renderPzPick();
+  };
+  im.onerror = () => URL.revokeObjectURL(url);
+  im.src = url;
+});
+function alertBox(msg){ $("#hint") && ($("#hint").textContent = msg); say(msg); }
+
+/* --- forma dei pezzi --- */
+// bordo da A a B; s = +1 linguetta fuori, -1 dentro, 0 dritto; n = normale verso l'esterno
+function pzEdge(path, ax, ay, bx, by, nx, ny, s, L){
+  const P = (u,v) => [ax + (bx-ax)*u + nx*v*L*s, ay + (by-ay)*u + ny*v*L*s];
+  if(!s){ path.lineTo(bx, by); return; }
+  const seg = [
+    [[0.42,0],[0.44,0.08],[0.40,0.14]],
+    [[0.34,0.24],[0.42,0.32],[0.50,0.32]],
+    [[0.58,0.32],[0.66,0.24],[0.60,0.14]],
+    [[0.56,0.08],[0.58,0],[0.62,0]]
+  ];
+  path.lineTo(...P(0.38,0));
+  seg.forEach(([c1,c2,e]) => path.bezierCurveTo(...P(...c1), ...P(...c2), ...P(...e)));
+  path.lineTo(bx, by);
+}
+function pzPath(pw, ph, T, top, right, bottom, left){
+  const L = Math.min(pw, ph), p = new Path2D(), x0 = T, y0 = T, x1 = T+pw, y1 = T+ph;
+  p.moveTo(x0, y0);
+  pzEdge(p, x0,y0, x1,y0, 0,-1, top, L);
+  pzEdge(p, x1,y0, x1,y1, 1,0, right, L);
+  pzEdge(p, x1,y1, x0,y1, 0,1, bottom, L);
+  pzEdge(p, x0,y1, x0,y0, -1,0, left, L);
+  p.closePath();
+  return p;
+}
+
+/* --- partita --- */
+let pz = null;
+const pzHit = document.createElement("canvas").getContext("2d");
+function pzStart(im, n, saved){
+  const p = pzP(); if(!p) return;
+  const cfg = PZ_SIZES.find(s => s.n===n) || PZ_SIZES[1];
+  const C = cfg.c, Rr = cfg.r;
+  const rs = () => Math.random()<.5 ? 1 : -1;
+  const edges = saved && saved.edges ? saved.edges : {
+    v: Array.from({length:Rr}, () => Array.from({length:C-1}, rs)),
+    h: Array.from({length:Rr-1}, () => Array.from({length:C}, rs))
+  };
+  pz = {im, n:cfg.n, C, R:Rr, edges, pieces:[], placed:new Set(saved && saved.placed || []), z:10, drag:new Map(), done:false};
+  $("#pzArea").querySelectorAll(".piece").forEach(e => e.remove());
+  $("#pzTitle").textContent = "🧩 " + im.name;
+  show("pzPlay");
+  const img = new Image();
+  img.onload = () => { if(pz && pz.im===im){ pz.img = img; pzLayout(true); } };
+  img.src = im.src;
+  $("#pzBoard").style.setProperty("--pzimg", `url("${im.src}")`);
+  $("#pzBoard").classList.toggle("ghost", p.pzGhost!==false);
+  $("#pzPeek").src = im.src;
+  pzSave();
+}
+function pzLayout(scatter){
+  if(!pz || !pz.img) return;
+  const area = $("#pzArea"), board = $("#pzBoard");
+  const AW = area.clientWidth, AH = Math.max(320, window.innerHeight - area.getBoundingClientRect().top - 12);
+  area.style.height = AH + "px";
+  const wide = AW > AH;
+  const k = 1 + 1.25 * 1.68 / (wide ? pz.C : pz.R);
+  let bw, bh;
+  if(wide){ bw = Math.min(AW / k, AW * 0.58, AH * 0.96 * 4/3); bh = bw * 3/4; }
+  else { bh = Math.min(AH / k, AW * 0.96 * 3/4); bw = bh * 4/3; }
+  const bx = wide ? 6 : (AW - bw)/2, by = wide ? (AH - bh)/2 : 6;
+  Object.assign(board.style, {left:bx+"px", top:by+"px", width:bw+"px", height:bh+"px"});
+  const pw = bw/pz.C, ph = bh/pz.R, T = 0.34*Math.min(pw, ph);
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  const old = pz.pieces;
+  // posti nel vassoio: una griglia con un po' di disordine, così i pezzi si sovrappongono poco
+  const W0 = pw + 2*T, H0 = ph + 2*T;
+  const tray = wide ? {x:bx+bw+8, y:0, w:AW-bx-bw-8, h:AH} : {x:0, y:by+bh+8, w:AW, h:AH-by-bh-8};
+  const todo = pz.R*pz.C - pz.placed.size;
+  let tc = Math.max(1, Math.floor(tray.w / (W0*0.78))), tr = Math.max(1, Math.floor(tray.h / (H0*0.78)));
+  while(tc*tr < todo && (tc+tr) < 60){ if(tray.w/tc > tray.h/tr) tc++; else tr++; }
+  const slots = shuffle(Array.from({length:tc*tr}, (_,k) => k));
+  let si = 0;
+  pz.geo = {bx, by, bw, bh, pw, ph, T, AW, AH, wide};
+  area.querySelectorAll(".piece").forEach(e => e.remove());
+  pz.pieces = [];
+  const E = pz.edges;
+  for(let r=0; r<pz.R; r++) for(let c=0; c<pz.C; c++){
+    const i = r*pz.C + c;
+    const top = r===0 ? 0 : -E.h[r-1][c], bottom = r===pz.R-1 ? 0 : E.h[r][c];
+    const left = c===0 ? 0 : -E.v[r][c-1], right = c===pz.C-1 ? 0 : E.v[r][c];
+    const path = pzPath(pw, ph, T, top, right, bottom, left);
+    const cv = document.createElement("canvas"); cv.className = "piece";
+    const W = pw + 2*T, H = ph + 2*T;
+    cv.width = Math.ceil(W*dpr); cv.height = Math.ceil(H*dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+    ctx.save(); ctx.clip(path);
+    ctx.drawImage(pz.img, T - c*pw, T - r*ph, bw, bh);
+    ctx.restore();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke(path);
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke(path);
+    const tx = bx + c*pw - T, ty = by + r*ph - T;
+    const pc = {i, el:cv, path, W, H, tx, ty, x:0, y:0, placed:pz.placed.has(i)};
+    if(pc.placed){ pc.x = tx; pc.y = ty; cv.classList.add("placed"); cv.style.zIndex = 1; }
+    else {
+      const o = !scatter && old.find(q => q.i===i);
+      if(o && !o.placed){ pc.x = Math.min(o.x, AW-W); pc.y = Math.min(o.y, AH-H); }
+      else {
+        const k = slots[si++ % slots.length], sx = k % tc, sy = Math.floor(k / tc);
+        const cw = (tray.w - W) / Math.max(1, tc-1), chh = (tray.h - H) / Math.max(1, tr-1);
+        pc.x = tray.x + (tc>1 ? sx*cw : (tray.w-W)/2) + (Math.random()-.5)*W*0.12;
+        pc.y = tray.y + (tr>1 ? sy*chh : (tray.h-H)/2) + (Math.random()-.5)*H*0.12;
+        pc.x = Math.max(0, Math.min(AW - W, pc.x)); pc.y = Math.max(0, Math.min(AH - H, pc.y));
+      }
+      cv.style.zIndex = ++pz.z;
+    }
+    pzPos(pc); area.appendChild(cv); pz.pieces.push(pc);
+  }
+  pzProg();
+}
+function pzPos(pc){ pc.el.style.transform = `translate(${pc.x}px, ${pc.y}px)`; }
+function pzProg(){ $("#pzProg").textContent = pz.placed.size + "/" + pz.n; }
+function pzSave(){
+  const p = me(); if(!p || !pz) return;
+  p.pzSave = pz.done ? null : {id:pz.im.id, n:pz.n, edges:pz.edges, placed:[...pz.placed]};
+  savePlayers();
+}
+function pzLocal(e){ const r = $("#pzArea").getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; }
+const pzArea = $("#pzArea");
+pzArea.addEventListener("pointerdown", e => {
+  if(!pz || !pz.geo) return;
+  e.preventDefault();
+  const {x, y} = pzLocal(e);
+  const cand = pz.pieces.filter(pc => !pc.placed && ![...pz.drag.values()].some(d => d.pc===pc))
+    .sort((a,b) => (+b.el.style.zIndex) - (+a.el.style.zIndex));
+  const pc = cand.find(pc => x>=pc.x && y>=pc.y && x<=pc.x+pc.W && y<=pc.y+pc.H && pzHit.isPointInPath(pc.path, x-pc.x, y-pc.y));
+  if(!pc) return;
+  try{ pzArea.setPointerCapture(e.pointerId); }catch(_){}
+  pz.drag.set(e.pointerId, {pc, dx:x-pc.x, dy:y-pc.y});
+  pc.el.style.zIndex = ++pz.z; pc.el.classList.add("drag");
+  beep(440,.05);
+});
+pzArea.addEventListener("pointermove", e => {
+  const d = pz && pz.drag.get(e.pointerId); if(!d) return;
+  const {x, y} = pzLocal(e), g = pz.geo, pc = d.pc;
+  pc.x = Math.max(-pc.W*0.3, Math.min(g.AW - pc.W*0.7, x - d.dx));
+  pc.y = Math.max(-pc.H*0.3, Math.min(g.AH - pc.H*0.7, y - d.dy));
+  pzPos(pc);
+});
+function pzDrop(e){
+  const d = pz && pz.drag.get(e.pointerId); if(!d) return;
+  pz.drag.delete(e.pointerId);
+  const pc = d.pc, g = pz.geo; pc.el.classList.remove("drag");
+  if(Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < 0.3*Math.min(g.pw, g.ph)){
+    pc.x = pc.tx; pc.y = pc.ty; pc.placed = true; pzPos(pc);
+    pc.el.classList.add("placed"); pc.el.style.zIndex = 1;
+    pz.placed.add(pc.i); pzProg();
+    beep(880,.12,"triangle"); setTimeout(() => beep(1175,.12,"triangle"), 90);
+    if(pz.placed.size===pz.n) pzWin(); else pzSave();
+  }
+}
+pzArea.addEventListener("pointerup", pzDrop);
+pzArea.addEventListener("pointercancel", pzDrop);
+pzArea.addEventListener("lostpointercapture", pzDrop);
+window.addEventListener("resize", () => { if($("#pzPlay").classList.contains("on")) pzLayout(false); });
+
+$("#pzBack").onclick = () => { pzSave(); pz = null; show("pzPick"); };
+$("#pzGhost").onclick = () => {
+  const p = me(); if(!p) return;
+  p.pzGhost = p.pzGhost===false; savePlayers();
+  $("#pzBoard").classList.toggle("ghost", p.pzGhost!==false);
+  say(p.pzGhost!==false ? "Aiuto acceso" : "Aiuto spento");
+};
+$("#pzEye").onclick = () => {
+  if(!pz || !pz.geo) return;
+  const g = pz.geo, pk = $("#pzPeek");
+  Object.assign(pk.style, {left:g.bx+"px", top:g.by+"px", width:g.bw+"px", height:g.bh+"px"});
+  pk.classList.add("on"); setTimeout(() => pk.classList.remove("on"), 2500);
+};
+function pzWin(){
+  pz.done = true;
+  const p = me();
+  if(p){ p.pzDone[pz.im.id] = Math.max(p.pzDone[pz.im.id]||0, pz.n); p.pzSave = null; savePlayers(); }
+  $("#pzWinT").textContent = p ? "Fantastico, " + p.name + "!" : "Fantastico!";
+  $("#pzWinS").textContent = `Hai completato il puzzle da ${pz.n} pezzi!`;
+  $("#pzWinImg").src = pz.im.src;
+  setTimeout(() => {
+    $("#pzWin").classList.add("on");
+    say(p ? "Fantastico " + p.name + "! Hai finito il puzzle!" : "Hai finito il puzzle!");
+    [660,784,988,1318].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle"), i*120));
+    const em = ["🎉","⭐","🧩","🌈","✨","💖"];
+    for(let i=0;i<28;i++){
+      const s = document.createElement("div"); s.className = "conf"; s.textContent = pick(em);
+      s.style.left = rnd(100) + "vw"; s.style.animationDuration = (1.8 + Math.random()*1.8) + "s";
+      s.style.animationDelay = (Math.random()*.6) + "s";
+      document.body.appendChild(s); setTimeout(()=>s.remove(), 4500);
+    }
+  }, 350);
+}
+$("#pzNext").onclick = () => {
+  $("#pzWin").classList.remove("on");
+  const p = pzP(), all = pzAll(p), cur = pz ? pz.im.id : null;
+  const todo = all.filter(x => (p.pzDone[x.id]||0) < p.pzN && x.id!==cur);
+  pzStart(todo.length ? todo[0] : pick(all.filter(x => x.id!==cur)), p.pzN);
+};
+$("#pzToList").onclick = () => { $("#pzWin").classList.remove("on"); pz = null; show("pzPick"); };
 
 /* ---------- Avvio ---------- */
 if(me()) show("home");
