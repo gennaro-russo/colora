@@ -1,0 +1,407 @@
+/* =====================================================================
+   Colora e Impara · games.css
+   Aspetto dei giochi "Blocchi" (tipo Woodoku) e "Puzzle" (schermata di gioco).
+   Carica DOPO lo <style> inline e dopo theme.css.
+   Regole d'oro rispettate:
+   - Blocchi: non si toccano --bk, gap 3px, padding 6px, width/height .bk, grid-template-columns.
+   - Puzzle: non si toccano position/left/top/width/height/transform di .piece, #pzBoard, #pzPeek, #pzArea.
+   - I colori dei blocchi arrivano inline (style.background): luce e ombre sono
+     box-shadow inset + pseudo-elementi, quindi il colore resta quello del JS.
+   ===================================================================== */
+
+/* ---------- token locali ---------- */
+#blocks, #bkFloat, #bkMsg, #bkOver, #pzPlay, #pzWin{
+  --wd-dark:#5a3318;      /* noce scuro: cornice */
+  --wd-mid:#8b5a2b;       /* noce */
+  --wd-lip:#b07a43;       /* bordo smussato */
+  --maple:#f6e7cc;        /* acero chiaro: celle */
+  --honey:#ead1a6;        /* miele: riquadri 3×3 alterni */
+  --groove:#3e220f;       /* solco tra i riquadri */
+  --felt:#2f7d6d;         /* panno verde-acqua del tavolo puzzle */
+  --felt-dk:#236255;
+  --oak:#e9c995;          /* rovere chiaro: cornice tabellone */
+  --oak-dk:#b98a4f;
+  --gold:#ffc83d;
+  --ink-game:#3a2414;
+}
+
+/* =====================================================================
+   BLOCCHI
+   ===================================================================== */
+
+#blocks.screen.on{
+  background:
+    radial-gradient(120% 70% at 50% 0%, #fff6e4 0%, rgba(255,246,228,0) 70%),
+    linear-gradient(180deg, #fbefd9 0%, #f3dfbd 100%);
+}
+
+/* ---- punteggio: grande numero inciso su una targhetta di legno ---- */
+#blocks .bkscore{
+  position:relative;
+  min-width:132px;
+  margin:0 0 12px;
+  padding:4px 26px 6px;
+  font-size:46px;
+  line-height:1;
+  font-weight:900;
+  letter-spacing:1px;
+  font-variant-numeric:tabular-nums;
+  color:#fff;
+  text-align:center;
+  border-radius:20px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 45%),
+    linear-gradient(180deg, #ffb340 0%, #ff8a1f 100%);
+  box-shadow:
+    inset 0 -4px 0 rgba(150,60,0,.35),
+    inset 0 2px 0 rgba(255,255,255,.55),
+    0 5px 0 #c45f0c,
+    0 10px 18px rgba(150,70,10,.28);
+  text-shadow:0 3px 0 #c45f0c, 0 0 2px #c45f0c;
+}
+
+/* ---- tavola: vassoio in legno di noce, celle in acero ---- */
+#bkBoard{
+  position:relative;
+  border-radius:20px;
+  /* il fondo del vassoio si vede nei 3px tra le celle: disegniamo i solchi più scuri
+     esattamente sui confini dei riquadri 3×3 (padding 6px + 3 celle + 2 gap). */
+  background-color:var(--wd-mid);
+  background-image:
+    linear-gradient(90deg,
+      transparent calc(6px + 3*var(--bk) + 6px),
+      var(--groove) calc(6px + 3*var(--bk) + 6px),
+      var(--groove) calc(6px + 3*var(--bk) + 9px),
+      transparent calc(6px + 3*var(--bk) + 9px),
+      transparent calc(6px + 6*var(--bk) + 15px),
+      var(--groove) calc(6px + 6*var(--bk) + 15px),
+      var(--groove) calc(6px + 6*var(--bk) + 18px),
+      transparent calc(6px + 6*var(--bk) + 18px)),
+    linear-gradient(180deg,
+      transparent calc(6px + 3*var(--bk) + 6px),
+      var(--groove) calc(6px + 3*var(--bk) + 6px),
+      var(--groove) calc(6px + 3*var(--bk) + 9px),
+      transparent calc(6px + 3*var(--bk) + 9px),
+      transparent calc(6px + 6*var(--bk) + 15px),
+      var(--groove) calc(6px + 6*var(--bk) + 15px),
+      var(--groove) calc(6px + 6*var(--bk) + 18px),
+      transparent calc(6px + 6*var(--bk) + 18px)),
+    repeating-linear-gradient(97deg, rgba(255,255,255,.05) 0 7px, rgba(0,0,0,.05) 7px 11px, rgba(255,255,255,0) 11px 19px);
+  /* cornice spessa fatta con ombre: nessun impatto sul layout */
+  box-shadow:
+    0 0 0 6px var(--wd-lip),
+    0 0 0 10px var(--wd-dark),
+    inset 0 3px 6px rgba(0,0,0,.45),
+    0 10px 0 4px #3f220e,
+    0 18px 28px 6px rgba(70,35,10,.35);
+  margin:10px 0 6px;
+}
+
+.bk{
+  position:relative;
+  border-radius:7px;
+  background-color:var(--maple);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.7),
+    inset 0 -2px 0 rgba(120,70,20,.12);
+  transition:background-color .12s, box-shadow .12s;
+}
+.bk.alt{
+  background-color:var(--honey);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.55),
+    inset 0 -2px 0 rgba(120,70,20,.16);
+}
+
+/* ---- blocco pieno: caramella lucida 3D (colore inline del JS) ---- */
+.bk.f, .bkc{
+  position:relative;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(0,0,0,.16),            /* bordo */
+    inset 0 -5px 0 rgba(0,0,0,.24),               /* spessore in basso */
+    inset 0 4px 0 rgba(255,255,255,.42),          /* filo di luce in alto */
+    inset 4px 0 0 rgba(255,255,255,.12),
+    inset -4px 0 0 rgba(0,0,0,.08),
+    0 2px 2px rgba(60,30,5,.3);                   /* posa sulla tavola */
+}
+.bkc{ border-radius:22%; }
+.bk.f{ border-radius:7px; }
+/* riflesso lucido: ovale bianco in alto a sinistra */
+.bk.f::before, .bkc::before{
+  content:"";
+  position:absolute;
+  left:14%; top:11%;
+  width:46%; height:26%;
+  border-radius:50%;
+  background:linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.1));
+  pointer-events:none;
+}
+/* puntino di luce secondario */
+.bk.f::after, .bkc::after{
+  content:"";
+  position:absolute;
+  right:16%; top:14%;
+  width:11%; height:11%;
+  border-radius:50%;
+  background:rgba(255,255,255,.75);
+  pointer-events:none;
+}
+
+/* ---- anteprima di posizionamento: impronta luminosa ---- */
+.bk.prev{
+  background:#9be36d !important;
+  box-shadow:
+    inset 0 0 0 3px #4caf28,
+    inset 0 4px 0 rgba(255,255,255,.55),
+    0 0 10px rgba(110,220,60,.75) !important;
+  z-index:1;
+}
+.bk.prev::before{
+  content:"";
+  position:absolute; inset:28%;
+  border-radius:50%;
+  background:rgba(255,255,255,.55);
+}
+
+/* ---- celle che stanno per sparire: alone dorato ---- */
+.bk.prevclr{
+  filter:brightness(1.12) saturate(1.2);
+  z-index:2;
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 -4px 0 rgba(0,0,0,.18),
+    0 0 0 2px var(--gold),
+    0 0 14px 3px rgba(255,200,61,.85) !important;
+}
+.bk.prev.prevclr{
+  background:#d7f7a8 !important;
+}
+
+/* ---- esplosione: gonfia, lampo bianco, gira e scoppia (340 ms) ---- */
+.bk.boom{
+  z-index:3;
+  animation:bk-boom .34s cubic-bezier(.3,.7,.4,1) forwards;
+}
+.bk.boom::before{
+  /* il riflesso diventa un lampo che copre tutta la cella */
+  left:0; top:0; width:100%; height:100%;
+  border-radius:inherit;
+  background:#fff;
+  animation:bk-flash .34s ease-out forwards;
+}
+.bk.boom::after{
+  /* anello di scintille che si allarga */
+  content:"";
+  left:50%; top:50%; right:auto;
+  width:100%; height:100%;
+  border-radius:50%;
+  background:none;
+  border:3px solid #fff;
+  box-shadow:0 0 0 2px var(--gold), 0 0 12px 2px rgba(255,200,61,.9);
+  transform:translate(-50%,-50%) scale(.2);
+  animation:bk-ring .34s ease-out forwards;
+}
+@keyframes bk-boom{
+  0%  {transform:scale(1) rotate(0);     filter:brightness(1)}
+  30% {transform:scale(1.28) rotate(-6deg); filter:brightness(1.6) saturate(1.3)}
+  60% {transform:scale(1.1) rotate(8deg);   opacity:1}
+  100%{transform:scale(0) rotate(40deg);  filter:brightness(2); opacity:0}
+}
+@keyframes bk-flash{
+  0%{opacity:0} 25%{opacity:.9} 100%{opacity:0}
+}
+@keyframes bk-ring{
+  0%  {transform:translate(-50%,-50%) scale(.2); opacity:1}
+  100%{transform:translate(-50%,-50%) scale(2.1); opacity:0}
+}
+
+/* ---- vassoio dei pezzi ---- */
+#bkTray{
+  margin-top:22px;
+  gap:12px;
+}
+.bkslot{
+  min-width:44px;
+  border-radius:24px;
+}
+/* alone chiaro solo sotto i pezzi che si possono ancora usare */
+.bkslot:has(.bkp:not(.no)){
+  background:
+    radial-gradient(70% 60% at 50% 55%, rgba(255,255,255,.8), rgba(255,255,255,0) 72%);
+}
+#bkTray .bkp{
+  gap:3px;
+  filter:drop-shadow(0 5px 0 rgba(90,45,10,.22)) drop-shadow(0 8px 10px rgba(90,45,10,.22));
+  transition:transform .15s cubic-bezier(.3,1.6,.5,1), filter .15s;
+}
+#bkTray .bkslot:active .bkp:not(.no){
+  transform:scale(1.08) translateY(-3px);
+}
+@media (hover:hover){
+  #bkTray .bkslot:hover .bkp:not(.no){ transform:translateY(-3px) scale(1.04); }
+}
+/* pezzo che non entra più: grigio, piatto, "spento" */
+#bkTray .bkp.no{
+  opacity:.5;
+  filter:grayscale(1) contrast(.8);
+  transform:scale(.9);
+}
+#bkTray .bkp.no .bkc{
+  box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18), inset 0 -3px 0 rgba(0,0,0,.12);
+}
+#bkTray .bkp.no .bkc::before, #bkTray .bkp.no .bkc::after{ display:none; }
+
+/* ---- pezzo trascinato: sollevato, ombra lontana ---- */
+#bkFloat{
+  filter:
+    drop-shadow(0 14px 10px rgba(60,30,5,.28))
+    drop-shadow(0 4px 2px rgba(60,30,5,.25));
+}
+#bkFloat .bkc{ border-radius:7px; }
+
+/* ---- messaggio da cartone animato ---- */
+#bkMsg{
+  font-size:clamp(48px, 9vw, 76px);
+  font-weight:900;
+  letter-spacing:1px;
+  white-space:nowrap;
+  color:#fff7c2;
+  -webkit-text-stroke:3px #b23a00;
+  paint-order:stroke fill;
+  text-shadow:
+    0 4px 0 #b23a00,
+    0 7px 0 #7a2400,
+    0 12px 18px rgba(80,20,0,.45);
+}
+#bkMsg.on{ animation:bk-msg 1s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes bk-msg{
+  0%  {opacity:0; transform:translate(-50%,-50%) scale(.3) rotate(-12deg)}
+  22% {opacity:1; transform:translate(-50%,-50%) scale(1.15) rotate(4deg)}
+  34% {transform:translate(-50%,-50%) scale(.96) rotate(-2deg)}
+  44% {transform:translate(-50%,-50%) scale(1.02) rotate(0)}
+  80% {opacity:1; transform:translate(-50%,-55%) scale(1)}
+  100%{opacity:0; transform:translate(-50%,-90%) scale(.9)}
+}
+
+/* ---- fine partita ---- */
+#bkOver .winbox{
+  background:
+    linear-gradient(180deg, #fff9ec 0%, #fbe9c9 100%);
+  border:6px solid var(--wd-lip);
+  box-shadow:0 0 0 6px var(--wd-dark), 0 18px 40px rgba(40,20,5,.45);
+}
+#bkOver .winbox h2{ color:var(--ink-game); }
+#bkOverScore{
+  display:inline-block;
+  padding:6px 26px;
+  border-radius:20px;
+  color:#fff;
+  background:linear-gradient(180deg,#ffb340,#ff8a1f);
+  box-shadow:inset 0 -4px 0 rgba(150,60,0,.35), 0 5px 0 #c45f0c;
+  text-shadow:0 3px 0 #c45f0c;
+}
+#bkOverBest{ color:#a8650a !important; font-size:18px; }
+#bkOver .big{ min-height:52px; }
+
+/* =====================================================================
+   PUZZLE
+   ===================================================================== */
+
+#pzPlay.screen.on{
+  background:linear-gradient(180deg, #f7ecd9 0%, #efdcbc 100%);
+}
+
+/* tavolo: tappetino di panno con cucitura, appoggiato sul legno */
+#pzArea{
+  border-radius:26px;
+  background-color:var(--felt);
+  background-image:
+    radial-gradient(130% 90% at 50% 40%, rgba(255,255,255,.10) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,.18) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, rgba(0,0,0,0) 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.04) 0 2px, rgba(0,0,0,0) 2px 5px);
+  outline:2px dashed rgba(255,255,255,.28);
+  outline-offset:-9px;
+  box-shadow:
+    0 0 0 8px var(--oak),
+    0 0 0 11px var(--oak-dk),
+    0 14px 30px rgba(70,40,10,.3),
+    inset 0 2px 10px rgba(0,0,0,.25);
+}
+
+/* tabellone: cornice in rovere chiaro con fondo color carta */
+#pzBoard{
+  border-radius:8px;
+  background-color:#fffaf0;
+  box-shadow:
+    inset 0 0 0 2px rgba(150,110,60,.35),
+    inset 0 3px 8px rgba(80,50,20,.25),
+    0 0 0 4px #f5dcaf,
+    0 0 0 7px var(--oak-dk),
+    0 6px 0 7px #8d6233,
+    0 14px 20px 6px rgba(0,0,0,.28);
+}
+#pzBoard.ghost::before{
+  border-radius:8px;
+  opacity:.3;
+  filter:grayscale(.35) sepia(.15);
+}
+
+/* pezzi: ombra realistica a due livelli (contatto + diffusa) */
+.piece{
+  filter:
+    drop-shadow(0 1px 0 rgba(0,0,0,.35))
+    drop-shadow(0 4px 4px rgba(0,0,0,.28));
+  transition:filter .15s ease, scale .15s ease;
+}
+/* pezzo posato: piatto, incastrato */
+.piece.placed{
+  filter:none;
+  scale:1;
+}
+/* pezzo in mano: sollevato (scale non tocca "transform", impostato dal JS) */
+.piece.drag{
+  filter:
+    drop-shadow(0 2px 1px rgba(0,0,0,.2))
+    drop-shadow(0 16px 14px rgba(0,0,0,.38));
+  scale:1.06;
+  transition:filter .12s ease, scale .12s ease;
+}
+
+#pzPeek{
+  border-radius:12px;
+  outline:6px solid #fff;
+  box-shadow:0 0 0 9px var(--oak-dk), 0 16px 36px rgba(0,0,0,.45);
+}
+
+/* vittoria */
+#pzWin .winbox{
+  background:linear-gradient(180deg,#ffffff 0%, #f1fbf6 100%);
+  border:6px solid var(--oak);
+  box-shadow:0 0 0 5px var(--oak-dk), 0 18px 40px rgba(20,40,30,.4);
+}
+#pzWin .winbox h2{ color:var(--felt-dk); }
+#pzWin .winbox img{
+  border-radius:10px;
+  box-shadow:0 0 0 5px #f5dcaf, 0 0 0 8px var(--oak-dk), 0 8px 16px rgba(0,0,0,.25);
+  margin:14px 0 12px;
+}
+#pzWin .big{ min-height:52px; }
+
+/* =====================================================================
+   Movimento ridotto
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .bk, .piece, .piece.drag, #bkTray .bkp{ transition:none; }
+  .piece.drag{ scale:1; }
+  .bk.boom{ animation:bk-fade .3s linear forwards; }
+  .bk.boom::before, .bk.boom::after{ animation:none; opacity:0; }
+  #bkMsg.on{ animation:bk-fade-msg 1s linear forwards; }
+  #bkTray .bkslot:active .bkp:not(.no),
+  #bkTray .bkslot:hover .bkp:not(.no){ transform:none; }
+}
+@keyframes bk-fade{ to{opacity:0} }
+@keyframes bk-fade-msg{
+  0%{opacity:0; transform:translate(-50%,-50%)}
+  15%,80%{opacity:1; transform:translate(-50%,-50%)}
+  100%{opacity:0; transform:translate(-50%,-50%)}
+}

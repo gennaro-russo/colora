@@ -1,0 +1,482 @@
+/* =====================================================================
+   Colora e Impara — Tema grafico "Astuccio" (v2)
+   Caricato DOPO lo <style> inline: sovrascrive solo l'aspetto.
+   Non tocca: #blocks, .bk*, #bkFloat, #bkMsg, #bkOver, #pzPlay, #pzArea,
+   #pzBoard, .piece, #pzPeek, #pzWin (gestiti da un altro tema).
+   Non cambia: --cell, dimensioni di .cell/#grid/#view, display gestiti dal JS.
+   Font: Baloo 2 (SIL OFL 1.1) — vedi fonts/OFL-Baloo2.txt
+   ===================================================================== */
+
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/baloo-2-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/baloo-2-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:800;font-display:swap;src:url("fonts/baloo-2-latin-800-normal.woff2") format("woff2")}
+
+:root{
+  /* base */
+  --ink:#2a1f4e;          /* testo: indaco profondo */
+  --muted:#5e5580;        /* testo secondario (>=4.5:1 su bianco e su --bg) */
+  --bg:#f1efff;           /* lilla chiarissimo */
+  --card:#ffffff;
+  --line:#ddd7f3;         /* bordi/tracce */
+  --lip:#d3cbef;          /* "labbro" sotto le card bianche */
+  --soft:#f4f2fd;         /* superfici secondarie (chip, tasti) */
+  /* pastelli */
+  --tomato:#e03131; --tomato-d:#a61e1e;
+  --sea:#1971c2;    --sea-d:#0f4f8c;
+  --grape:#6d3fe0;  --grape-d:#4a26a8;
+  --mint:#0b8a5e;   --mint-d:#06603f;
+  --sun:#ffd43b;    --sun-d:#e8a400;
+  --pink:#d6336c;   --pink-d:#9c1f4c;
+  --teal:#0c7f8c;   --teal-d:#075862;
+  --orange:#d9480f; --orange-d:#9a3009;
+  /* compatibilità con le variabili originali */
+  --accent:var(--tomato); --accent2:var(--sea);
+  --empty:#e6e1f4; --hi:#ffe066;
+  --font:"Baloo 2",ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,sans-serif;
+}
+
+/* ---------- Base e sfondo a coriandoli ---------- */
+html,body{
+  font-family:var(--font);
+  color:var(--ink);
+  background-color:var(--bg);
+}
+body{
+  background-image:
+    radial-gradient(circle at 12px 14px, rgba(109,63,224,.10) 3px, transparent 3.5px),
+    radial-gradient(circle at 44px 40px, rgba(255,192,30,.22) 3px, transparent 3.5px),
+    radial-gradient(circle at 70px 10px, rgba(25,113,194,.09) 2.5px, transparent 3px),
+    radial-gradient(circle at 30px 72px, rgba(214,51,108,.10) 2.5px, transparent 3px);
+  background-size:88px 88px;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;line-height:1.15}
+:focus-visible{outline:3px solid var(--grape);outline-offset:3px}
+
+/* ---------- Titoli ---------- */
+#who h1{
+  font-weight:800;font-size:clamp(40px,8.5vw,68px);line-height:1;letter-spacing:-.5px;
+  margin:28px 0 2px;color:var(--ink);text-align:center;
+  text-shadow:3px 3px 0 var(--sun),6px 6px 0 rgba(42,31,78,.08);
+}
+#who h1 span{color:var(--tomato);font-size:.8em}
+h2.q{font-weight:800;color:var(--ink);line-height:1.15}
+.sub{color:var(--muted)}
+
+/* ---------- Pulsanti tattili comuni ---------- */
+.back,.help,.voice,.zoom button{
+  background:var(--card);color:var(--ink);
+  border-radius:16px;
+  box-shadow:0 4px 0 var(--lip),0 0 0 2px var(--line) inset;
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.back{font-size:26px;font-weight:800}
+.back:active,.help:active,.voice:active,.zoom button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lip),0 0 0 2px var(--line) inset}
+
+.bar{gap:10px}
+.bar .t{font-weight:800;font-size:clamp(20px,3.4vw,26px);line-height:1.1;padding-top:2px;color:var(--ink)}
+.pill{
+  background:var(--ink);color:#fff;font-weight:800;font-size:17px;
+  padding:9px 15px;box-shadow:0 4px 0 rgba(42,31,78,.25);line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+
+.big{
+  font-weight:800;font-size:21px;line-height:1.1;
+  background:var(--tomato);color:#fff;
+  padding:15px 24px;min-height:56px;border-radius:20px;
+  box-shadow:0 5px 0 var(--tomato-d);
+  text-shadow:0 1px 0 rgba(0,0,0,.18);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.big.alt{background:var(--sea);box-shadow:0 5px 0 var(--sea-d)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--tomato-d)}
+.big.alt:active{box-shadow:0 1px 0 var(--sea-d)}
+
+.link{
+  color:var(--muted);font-weight:700;font-size:16px;
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;
+  min-height:44px;padding:10px 16px;border-radius:14px;
+}
+
+/* ---------- Chi gioca ---------- */
+#who h2.q{font-size:clamp(22px,4.4vw,30px);margin:22px 0 14px;color:var(--muted);font-weight:700}
+.player{
+  background:var(--card);border-radius:26px;padding:20px 12px 16px;gap:4px;
+  box-shadow:0 6px 0 var(--lip);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.player:active{transform:translateY(4px);box-shadow:0 2px 0 var(--lip)}
+.player .av{
+  font-size:54px;width:92px;height:92px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin-bottom:6px;
+  background:#ffe9a8;box-shadow:inset 0 -5px 0 rgba(42,31,78,.08);
+}
+.player:nth-child(5n+2) .av{background:#d6ecff}
+.player:nth-child(5n+3) .av{background:#d3f5e6}
+.player:nth-child(5n+4) .av{background:#ffdbe7}
+.player:nth-child(5n+5) .av{background:#e6dcff}
+.player b{font-weight:800;font-size:22px;line-height:1.15}
+.player small{color:var(--muted);font-weight:600;font-size:15px}
+.player.add{
+  background:rgba(255,255,255,.5);border:3px dashed #b9addf;box-shadow:none;color:var(--grape);
+}
+.player.add .av{background:#fff;box-shadow:0 4px 0 var(--lip);font-size:40px}
+.player .del,.pic .del,.pzc .del{
+  background:#ffe3e3;color:#b42318;border-radius:999px;font-weight:800;
+  min-width:36px;min-height:36px;padding:6px 11px;font-size:15px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 0 #f3b4b4;
+}
+.player .del.sure,.pic .del.sure,.pzc .del.sure{background:#c92a2a;color:#fff;box-shadow:0 3px 0 #8c1515}
+
+/* ---------- Nuovo giocatore ---------- */
+.form{
+  border-radius:32px;padding:26px 22px 28px;gap:16px;
+  box-shadow:0 8px 0 var(--lip);
+}
+.form h2.q{font-size:clamp(28px,5.5vw,38px)}
+.form > div[style]{color:var(--muted)}
+.form input{
+  font-family:var(--font);font-size:32px;font-weight:800;color:var(--ink);
+  border:3px solid var(--line);background:var(--soft);border-radius:20px;padding:12px 14px 8px;
+  box-shadow:inset 0 3px 0 rgba(42,31,78,.05);
+}
+.form input::placeholder{color:#a69fc4;font-weight:700}
+.form input:focus{border-color:var(--grape);background:#fff;box-shadow:0 0 0 5px rgba(109,63,224,.18)}
+.avs{gap:10px}
+.avs button{
+  font-size:40px;min-height:64px;border-radius:20px;background:var(--soft);
+  border:3px solid transparent;box-shadow:0 4px 0 var(--lip);
+  transition:transform .08s ease;
+}
+.avs button:active{transform:translateY(3px)}
+.avs button.sel{border-color:var(--grape);background:#ece5ff;box-shadow:0 4px 0 var(--grape-d);transform:translateY(-2px)}
+.err{color:#b42318;font-weight:800}
+#createBtn{width:100%;font-size:24px;min-height:62px}
+
+/* ---------- Home: banner ---------- */
+.banner{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,212,59,.22) 0 70px, transparent 71px),
+    radial-gradient(circle at 82% 120%, rgba(214,51,108,.30) 0 56px, transparent 57px),
+    linear-gradient(135deg,#3b2a78 0%,#2a1f4e 100%);
+  border-radius:28px;padding:14px 16px 14px 14px;gap:14px;
+  box-shadow:0 6px 0 #1a1233;
+}
+.banner .av{
+  width:74px;height:74px;border-radius:50%;font-size:46px;
+  background:#fff;box-shadow:0 0 0 4px var(--sun);
+}
+.banner .hello b{font-weight:800;font-size:clamp(24px,4.6vw,34px);line-height:1.1;text-shadow:none;color:#fff}
+.banner .hello small{display:block;font-size:16px;font-weight:600;color:#e3dcff;opacity:1;line-height:1.25;margin-top:2px}
+.banner .chg{
+  background:var(--sun);color:var(--ink);font-weight:800;font-size:17px;
+  min-height:46px;padding:10px 16px;border-radius:999px;box-shadow:0 4px 0 var(--sun-d);
+  position:relative;z-index:1;
+}
+.banner .chg:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sun-d)}
+
+/* ---------- Home: livelli ---------- */
+.levels{
+  gap:8px;padding:8px;background:var(--card);border-radius:24px;
+  box-shadow:0 5px 0 var(--lip);
+}
+.lv{
+  background:transparent;box-shadow:none;border:0;border-radius:18px;
+  padding:8px 6px 10px;min-height:56px;color:var(--ink);
+  transition:background .12s ease,transform .08s ease;
+}
+.lv b{font-weight:800;font-size:19px;line-height:1.1}
+.lv span{font-size:15px;letter-spacing:2px;filter:grayscale(.2)}
+.lv.sel{background:var(--grape);color:#fff;box-shadow:0 4px 0 var(--grape-d)}
+.lv:active{transform:translateY(2px)}
+
+/* ---------- Home: filtri ---------- */
+.filters{
+  background:var(--card);border-radius:26px;padding:14px 14px 14px;gap:10px;
+  box-shadow:0 5px 0 var(--lip);
+}
+.frow{gap:10px}
+.frow > b{font-weight:800;color:var(--muted);font-size:16px;width:70px}
+.chip{
+  background:var(--soft);color:var(--ink);font-weight:800;font-size:16px;line-height:1.1;
+  min-height:44px;padding:9px 15px 8px;border-radius:999px;border:2px solid var(--line);
+  transition:transform .08s ease;
+}
+.chip small{font-weight:700;color:var(--muted);background:#fff;border-radius:999px;padding:1px 7px;margin-left:5px;font-size:13px}
+.chip.sel{background:var(--grape);border-color:var(--grape);color:#fff;box-shadow:0 4px 0 var(--grape-d)}
+.chip.sel small{background:rgba(255,255,255,.22);color:#fff}
+.chip:active{transform:translateY(2px)}
+.chip:disabled{opacity:.4}
+
+.quizT{
+  background:var(--soft);border-radius:20px;padding:10px 14px;min-height:64px;gap:12px;
+  border:2px solid var(--line);
+}
+.quizT .ico{font-size:34px;line-height:1}
+.quizT b{font-weight:800;font-size:18px;line-height:1.15}
+.quizT small{color:var(--muted);font-size:14px;font-weight:600;line-height:1.25}
+.quizT .sw2{width:64px;height:36px;background:#c9c2e3;box-shadow:inset 0 2px 0 rgba(42,31,78,.15)}
+.quizT .sw2::after{width:30px;height:30px;top:3px;left:3px;box-shadow:0 2px 0 rgba(42,31,78,.25)}
+.quizT.on{background:#e6f8ef;border-color:#a8e6c9}
+.quizT.on .sw2{background:var(--mint)}
+.quizT.on .sw2::after{left:31px}
+
+/* ---------- Home / Puzzle: "Continua" ---------- */
+.cont{
+  background:linear-gradient(135deg,#2b86e0 0%,var(--sea) 100%);
+  border-radius:26px;padding:14px 18px 14px 14px;box-shadow:0 6px 0 var(--sea-d);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.cont:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sea-d)}
+.cont canvas{width:64px;height:64px;border-radius:16px;padding:5px;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.cont b{font-weight:800;font-size:23px;line-height:1.1}
+.cont small{font-weight:600;font-size:15px;opacity:1;color:#e3efff;line-height:1.25;display:block}
+.cont .go{
+  font-size:26px;width:54px;height:54px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.2);
+}
+
+/* ---------- Home: le card dei giochi (pastelli) ---------- */
+.modes{gap:14px}
+.mode{
+  --c:var(--sea); --cd:var(--sea-d);
+  position:relative;overflow:hidden;
+  background:var(--c);
+  background-image:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%);
+  color:#fff;border-radius:28px;padding:16px 16px 18px;gap:4px;min-height:176px;
+  box-shadow:0 6px 0 var(--cd);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.mode::after{ /* puntino decorativo in alto a destra */
+  content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;
+  background:rgba(255,255,255,.12);pointer-events:none;
+}
+.mode:active{transform:translateY(5px);box-shadow:0 1px 0 var(--cd)}
+.mode .ico{
+  font-size:38px;width:64px;height:64px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.16);margin-bottom:8px;
+}
+.mode b{font-weight:800;font-size:23px;line-height:1.05}
+.mode small{color:#fff;opacity:.96;font-weight:600;font-size:15px;line-height:1.25;text-shadow:0 1px 0 rgba(0,0,0,.12)}
+/* colori: i modi normali sono 3°…7° figlio (1° Puzzle, 2° Blocchi, ultimo Disegno libero) */
+.mode:nth-child(7n+3){--c:var(--sea);--cd:var(--sea-d)}
+.mode:nth-child(7n+4){--c:var(--mint);--cd:var(--mint-d)}
+.mode:nth-child(7n+5){--c:var(--pink);--cd:var(--pink-d)}
+.mode:nth-child(7n+6){--c:var(--teal);--cd:var(--teal-d)}
+.mode:nth-child(7n+7){--c:var(--tomato);--cd:var(--tomato-d)}
+.mode:nth-child(7n+1){--c:var(--grape);--cd:var(--grape-d)}
+.mode:nth-child(7n+2){--c:var(--orange);--cd:var(--orange-d)}
+.mode.puzzle{--c:var(--grape);--cd:var(--grape-d);background:var(--c);background-image:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 55%);box-shadow:0 6px 0 var(--cd)}
+.mode.blocks{--c:var(--orange);--cd:var(--orange-d);background:var(--c);background-image:linear-gradient(160deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 55%);box-shadow:0 6px 0 var(--cd)}
+.mode.free{
+  --c:var(--ink);--cd:#1a1233;
+  background:var(--ink);
+  background-image:linear-gradient(90deg,#e03131 0 16.6%,#f76707 0 33.3%,#ffd43b 0 50%,#2fb36f 0 66.6%,#1c7ed6 0 83.3%,#7048e8 0);
+  background-size:100% 12px;background-repeat:no-repeat;background-position:0 100%;
+  box-shadow:0 6px 0 var(--cd);padding-bottom:26px;
+}
+.mode.puzzle small,.mode.blocks small,.mode.free small{color:#fff;opacity:.96}
+.mode.puzzle:active,.mode.blocks:active,.mode.free:active{box-shadow:0 1px 0 var(--cd)}
+
+.foot{color:var(--muted);font-weight:600;font-size:14px}
+
+/* ---------- Scelta disegno ---------- */
+.sect{
+  font-weight:800;font-size:clamp(21px,3.4vw,26px);line-height:1.1;color:var(--ink);
+  margin:22px 0 12px;padding-left:2px;
+}
+.sect::after{content:"";flex:1;height:4px;border-radius:4px;margin-left:6px;
+  background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 18px)}
+.sect.xmas{
+  color:#fff;border-radius:22px;padding:12px 18px 10px;
+  background:
+    radial-gradient(circle at 9px 9px,rgba(255,255,255,.30) 2px,transparent 2.6px) 0 0/36px 28px,
+    radial-gradient(circle at 27px 21px,rgba(255,255,255,.18) 1.6px,transparent 2.2px) 0 0/36px 28px,
+    linear-gradient(180deg,#d63333 0%,#b72222 100%);
+  box-shadow:0 6px 0 #2b8a3e;
+  text-shadow:0 2px 0 rgba(0,0,0,.18);
+}
+.sect.xmas::after{display:none}
+.pics,.pzgrid{gap:16px}
+.pic{
+  background:var(--card);border-radius:24px;padding:12px 12px 10px;gap:6px;
+  box-shadow:0 5px 0 var(--lip);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.pic:active,.pzc:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lip)}
+.pic canvas{border-radius:14px;background-color:#f6f4fe}
+/* miniature ancora da colorare: sagoma lilla (il JS le disegna beige) */
+.pic:not(:has(.star)) canvas{background-color:transparent;filter:hue-rotate(215deg) saturate(1.6)}
+.pic span{font-weight:800;font-size:17px;line-height:1.15;color:var(--ink);text-align:center}
+.pic .star{color:var(--sun-d);letter-spacing:1px}
+.pic small{color:var(--muted);font-weight:600;font-size:13px;margin-top:-4px}
+.pic.add,.pzc.add{
+  background:rgba(255,255,255,.55);border:3px dashed #b9addf;box-shadow:none;color:var(--grape);
+}
+.pic.add .ico{font-size:44px;width:76px;height:76px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--lip)}
+.pic.add span{color:var(--grape)}
+
+/* ---------- Puzzle: scelta immagine ---------- */
+.pzc{
+  background:var(--card);border-radius:24px;padding:10px 10px 12px;gap:8px;
+  box-shadow:0 5px 0 var(--lip);
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.pzc img{border-radius:16px}
+.pzc span{font-weight:800;font-size:17px;line-height:1.15;color:var(--ink)}
+.pzc .badge{
+  top:16px;left:16px;background:var(--mint);color:#fff;font-weight:800;font-size:14px;
+  padding:4px 10px 3px;box-shadow:0 3px 0 var(--mint-d);
+}
+.pzc .del{top:16px;right:16px}
+
+/* ---------- Gioco: griglia da colorare ---------- */
+#view{
+  border-radius:18px;
+  box-shadow:0 0 0 4px #fff,0 8px 0 4px var(--lip);
+}
+#grid{background:#cfc6ec;border-radius:16px}
+.cell{
+  background:#fff;color:#4b4170;font-weight:800;border-radius:max(3px,calc(var(--cell)*.14));
+  font-family:var(--font);
+}
+/* fondo (caselle da non colorare): righine, così non si confonde con colori chiari */
+.cell.bgc{
+  background-color:#e2ddf1;
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 2px,transparent 2px 6px);
+}
+/* casella colorata: piccolo rilievo "pastello" (il colore lo mette il JS inline) */
+.cell.done{box-shadow:inset 0 calc(var(--cell)*-.09) 0 rgba(0,0,0,.14),inset 0 calc(var(--cell)*.06) 0 rgba(255,255,255,.28)}
+/* casella da colorare evidenziata */
+.cell.hi{
+  background:var(--hi);color:var(--ink);
+  box-shadow:inset 0 0 0 max(2px,calc(var(--cell)*.07)) #f08c00;
+}
+
+/* ---------- Gioco: zoom ---------- */
+.zoom{gap:10px}
+.zoom button{width:48px;height:46px;font-size:24px;font-weight:800;border-radius:15px}
+.zoom span{color:var(--muted);font-weight:600;font-size:14px}
+
+/* ---------- Gioco: tavolozza ---------- */
+.pal{gap:12px}
+.sw{
+  border-radius:22px;border:4px solid rgba(255,255,255,.0);
+  font-weight:800;font-size:30px;line-height:1;
+  box-shadow:0 5px 0 rgba(42,31,78,.28),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.25);
+  text-shadow:0 2px 0 rgba(0,0,0,.25);
+}
+.sw.light{color:var(--ink);text-shadow:none;box-shadow:0 5px 0 rgba(42,31,78,.28),inset 0 0 0 2px rgba(42,31,78,.12),inset 0 -6px 0 rgba(0,0,0,.08)}
+.sw:active{transform:translateY(3px)}
+.sw.sel{
+  border-color:#fff;transform:translateY(-6px);
+  box-shadow:0 0 0 4px var(--ink),0 10px 0 rgba(42,31,78,.3),inset 0 -6px 0 rgba(0,0,0,.12);
+}
+.sw.ok::after{
+  background:var(--mint);font-weight:800;font-size:17px;width:28px;height:28px;top:-10px;right:-10px;
+  box-shadow:0 0 0 3px #fff;color:#fff;text-shadow:none;
+}
+.pal.legend .sw{box-shadow:0 5px 0 rgba(42,31,78,.2),inset 0 -6px 0 rgba(0,0,0,.1)}
+.hint{color:var(--muted);font-weight:700;font-size:16px;line-height:1.3}
+
+/* ---------- Disegno libero ---------- */
+#freeCv{border-radius:24px;box-shadow:0 0 0 4px #fff,0 8px 0 4px var(--lip)}
+.fcols{gap:10px;margin-top:16px}
+.fcols button{width:48px;height:48px;border:4px solid #fff;box-shadow:0 4px 0 var(--lip),0 0 0 2px var(--line)}
+.fcols button.sel{border-color:#fff;box-shadow:0 0 0 4px var(--ink),0 5px 0 4px rgba(42,31,78,.2);transform:translateY(-3px) scale(1.08)}
+.ftools button{
+  min-width:56px;height:56px;border-radius:18px;background:var(--card);
+  box-shadow:0 4px 0 var(--lip),0 0 0 2px var(--line) inset;font-weight:800;
+}
+.ftools button.sel{outline:0;background:#ece5ff;box-shadow:0 4px 0 var(--grape-d),0 0 0 3px var(--grape) inset}
+.ftools .dot{background:var(--ink)}
+
+/* ---------- Finestre ---------- */
+.win,.busy{background:rgba(42,31,78,.55)}
+.busy{font-weight:800}
+.winbox,.qbox{
+  border-radius:34px;color:var(--ink);
+  box-shadow:0 10px 0 var(--lip),0 30px 60px rgba(26,18,51,.35);
+}
+.winbox{
+  padding:22px 22px 24px;
+  background:
+    linear-gradient(180deg,#fff3bf 0,#fff8dc 110px,rgba(255,255,255,0) 190px),
+    var(--card);
+}
+.winbox h2{font-weight:800;font-size:clamp(30px,6vw,38px);line-height:1.1;color:var(--ink);margin:4px 0 6px}
+.winbox p{color:var(--muted)!important;font-weight:600;font-size:17px;line-height:1.3}
+#win .winbox canvas{
+  width:190px;height:190px;padding:10px;margin:14px auto 10px;border-radius:22px;
+  background:#fff;box-shadow:0 0 0 4px var(--sun),0 6px 0 4px var(--sun-d);
+}
+#winStars{color:var(--sun-d)!important;font-size:30px!important;letter-spacing:4px}
+#winStats{color:var(--muted);font-weight:700}
+.winbox .big{display:block;width:100%;margin:12px 0 0}
+#win .winbox .big:first-of-type{margin-top:14px}
+
+/* quiz */
+.qbox{padding:24px 22px 22px;background:var(--card)}
+.qbox .qx{
+  width:48px;height:48px;border-radius:16px;background:var(--soft);font-size:20px;font-weight:800;color:var(--muted);
+  box-shadow:0 3px 0 var(--lip);top:12px;right:12px;
+}
+.qbox .qx:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.qbox .qt{
+  display:inline-block;color:var(--grape);background:#ece5ff;font-weight:800;font-size:18px;
+  border-radius:999px;padding:6px 16px 4px;margin:2px 0 10px;
+}
+.qbox .qq{font-weight:800;color:var(--ink);line-height:1.1;margin:6px 0 4px;letter-spacing:.5px}
+.qbox .dots{color:var(--tomato)}
+.qbox .dots s{color:#b8b0d4}
+.qbox .qlisten{
+  background:var(--soft);color:var(--ink);font-weight:800;font-size:17px;min-height:46px;
+  border-radius:999px;padding:8px 18px;box-shadow:0 3px 0 var(--lip);margin:4px 0 8px;
+}
+.qbox .qlisten:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.qopts{gap:14px;margin-top:12px}
+.qopts button{
+  border-radius:24px;font-weight:800;font-size:36px;line-height:1;
+  box-shadow:0 6px 0 rgba(42,31,78,.3),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.25);
+  text-shadow:0 2px 0 rgba(0,0,0,.25);
+  transition:transform .08s ease;
+}
+.qopts button.light{color:var(--ink);text-shadow:none;box-shadow:0 6px 0 rgba(42,31,78,.3),inset 0 0 0 2px rgba(42,31,78,.12),inset 0 -6px 0 rgba(0,0,0,.08)}
+.qopts button:active{transform:translateY(4px)}
+.qfb{font-weight:800;font-size:21px;min-height:30px}
+.qfb.ok{color:var(--mint)}
+.qfb.ko{color:#c92a2a}
+/* blocco genitori */
+.gate .qbox{background:var(--card)}
+.gate .qt{color:var(--ink);background:var(--sun)}
+.gate .qbox p{font-weight:600}
+.gate .qopts button{
+  background:var(--ink);color:#fff;text-shadow:none;font-size:30px;
+  box-shadow:0 6px 0 #1a1233;
+}
+
+/* ---------- Layout ---------- */
+@media (max-width:520px){
+  .banner{padding:12px;gap:10px;border-radius:24px}
+  .banner .av{width:58px;height:58px;font-size:36px}
+  .banner .hello small{font-size:14px}
+  .banner .chg{padding:8px 12px;font-size:15px}
+  .mode{min-height:160px;padding:14px 14px 16px}
+  .mode .ico{width:56px;height:56px;font-size:32px}
+  .mode b{font-size:21px}
+  .mode small{font-size:14px}
+  .frow > b{width:100%}
+  .lv b{font-size:17px}
+  .pics,.pzgrid{gap:12px}
+}
+
+/* ---------- Movimento ridotto ---------- */
+@media (prefers-reduced-motion: reduce){
+  .back,.help,.voice,.zoom button,.big,.player,.avs button,.lv,.chip,.cont,.mode,.pic,.pzc,.sw,.qopts button,.cell{transition:none!important}
+  .winbox,.qbox,.cell.pop,.cell.bad,.qopts button.no{animation:none!important}
+  .conf{display:none!important}
+}

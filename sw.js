@@ -1,11 +1,13 @@
 // © 2026 Gennaro Russo · Tutti i diritti riservati.
 // Service worker: salva il gioco sul dispositivo per usarlo offline.
 // Cambia VERSION a ogni aggiornamento dei file per far scaricare la nuova versione.
-const VERSION = "colora-v11";
+const VERSION = "colora-v12";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icons/apple-touch-icon.png", "./icons/icon-192.png",
   "./icons/icon-512.png", "./icons/icon-maskable-512.png",
+  "./styles/theme.css", "./styles/games.css",
+  "./styles/fonts/baloo-2-latin-500-normal.woff2", "./styles/fonts/baloo-2-latin-700-normal.woff2", "./styles/fonts/baloo-2-latin-800-normal.woff2",
   "./puzzles/albero-natale.jpg",
   "./puzzles/castello.jpg",
   "./puzzles/dinosauro.jpg",
