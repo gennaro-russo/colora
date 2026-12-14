@@ -540,24 +540,75 @@ let voiceOn = store.get("cei-voice", true);
 let itVoice = null;
 function loadVoice(){ try{ const vs = speechSynthesis.getVoices(); itVoice = vs.find(v => /^it/i.test(v.lang)) || null; }catch(e){} }
 try{ loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }catch(e){}
-function say(text){
-  if(!voiceOn) return;
+/* ---------- Audio robusto per iPad/iPhone ----------
+   - l'audio si "sblocca" al primo tocco (Safari lo richiede)
+   - il contesto audio viene ripreso se iOS lo sospende (app in background, chiamate, ecc.)
+   - con l'interruttore silenzioso attivo i suoni del gioco si sentono lo stesso (audioSession "playback")
+   - la voce evita il difetto di Safari che perde una frase pronunciata subito dopo cancel() */
+try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+let actx = null;
+const keepUtt = [];
+function audioCtx(){
   try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "it-IT"; if(itVoice) u.voice = itVoice; u.rate = 0.9; u.pitch = 1.1;
-    speechSynthesis.speak(u);
+    if(!actx){ const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx = new AC(); }
+    if(actx.state!=="running" && actx.resume) actx.resume().catch(()=>{});
+  }catch(e){}
+  return actx;
+}
+let audioUnlocked = false;
+function unlockAudio(){
+  const c = audioCtx();
+  try{
+    if(c){ const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }
+  }catch(e){}
+  if(!audioUnlocked){
+    audioUnlocked = true;
+    try{
+      if(window.speechSynthesis){
+        const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "it-IT";
+        keepUtt.push(u); speechSynthesis.speak(u);
+      }
+    }catch(e){}
+  }
+}
+["pointerdown","touchend","click","keydown"].forEach(t => document.addEventListener(t, unlockAudio, {capture:true, passive:true}));
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden){ audioCtx(); try{ speechSynthesis.resume(); }catch(e){} }
+});
+let sayTimer = null, sayToken = 0;
+function say(text){
+  if(!voiceOn || !window.speechSynthesis || !text) return;
+  try{
+    if(!itVoice) loadVoice();
+    const token = ++sayToken;
+    const go = (retry) => {
+      if(token!==sayToken) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "it-IT"; if(itVoice) u.voice = itVoice; u.rate = 0.9; u.pitch = 1.1; u.volume = 1;
+      let started = false;
+      u.onstart = () => { started = true; };
+      u.onend = u.onerror = () => { const k = keepUtt.indexOf(u); if(k>=0) keepUtt.splice(k,1); };
+      keepUtt.push(u); if(keepUtt.length>20) keepUtt.shift();
+      try{ speechSynthesis.resume(); }catch(e){}
+      speechSynthesis.speak(u);
+      // se Safari non parte (voce "incastrata"), riprova una volta
+      if(retry) setTimeout(() => { if(!started && token===sayToken){ try{ speechSynthesis.cancel(); }catch(e){} setTimeout(() => go(false), 80); } }, 1200);
+    };
+    clearTimeout(sayTimer);
+    if(speechSynthesis.speaking || speechSynthesis.pending){ speechSynthesis.cancel(); sayTimer = setTimeout(() => go(true), 90); }
+    else go(true);
   }catch(e){}
 }
-let actx = null;
 function beep(freq, dur, type){
+  const c = audioCtx(); if(!c) return;
   try{
-    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain();
+    const t0 = c.currentTime + 0.01;
+    const o = c.createOscillator(), g = c.createGain();
     o.type = type||"sine"; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.08, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   }catch(e){}
 }
 const NUMWORD = ["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove","dieci","undici","dodici","tredici","quattordici","quindici","sedici","diciassette","diciotto","diciannove","venti"];
