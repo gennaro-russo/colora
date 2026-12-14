@@ -207,6 +207,26 @@
   #pzPeek{position:absolute;display:none;border-radius:10px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
   #pzPeek.on{display:block}
   #pzWin .winbox img{width:100%;border-radius:14px;margin:8px 0}
+  .mode.blocks{background:linear-gradient(120deg,#ff7043,#ffca28);color:#fff;box-shadow:0 3px 0 #e64a19}
+  .mode.blocks small{color:#fff;opacity:.95}
+  #bkBoard{display:grid;grid-template-columns:repeat(9,var(--bk));gap:3px;padding:6px;background:#8d6e63;border-radius:16px;box-shadow:0 4px 0 #5d4037;touch-action:none}
+  .bk{width:var(--bk);height:var(--bk);border-radius:6px;background:#f3e5d0}
+  .bk.alt{background:#e7d3b8}
+  .bk.f{box-shadow:inset 0 -4px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.35)}
+  .bk.prev{background:#a5d6a7 !important;box-shadow:none}
+  .bk.prevclr{filter:brightness(1.25) saturate(1.3)}
+  .bk.boom{animation:boom .35s forwards}
+  @keyframes boom{0%{transform:scale(1)}50%{transform:scale(1.25);filter:brightness(1.8)}100%{transform:scale(.2);opacity:.2}}
+  #bkTray{display:flex;justify-content:space-around;align-items:center;width:min(640px,100%);margin-top:18px;min-height:150px;touch-action:none}
+  .bkslot{flex:1;display:flex;justify-content:center;align-items:center;min-height:140px}
+  .bkp{display:grid;gap:2px;touch-action:none}
+  .bkp.no{opacity:.35}
+  .bkc{border-radius:5px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.35)}
+  #bkFloat{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.3))}
+  .bkscore{font-size:30px;font-weight:900;min-width:70px;text-align:center}
+  #bkMsg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;font-weight:900;color:#fff;text-shadow:0 3px 0 #e64a19,0 0 12px rgba(0,0,0,.25);pointer-events:none;z-index:60;opacity:0}
+  #bkMsg.on{animation:msg 1s forwards}
+  @keyframes msg{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
 </style>
 </head>
 <body>
@@ -296,9 +316,26 @@
     <div class="pill" id="pzProg">0/0</div>
     <button class="help" id="pzGhost" aria-label="Immagine di aiuto">👁️</button>
     <button class="help" id="pzEye" aria-label="Guarda l'immagine">🖼️</button>
+    <button class="help" id="pzSort" aria-label="Riordina i pezzi">🔀</button>
   </div>
   <div id="pzArea"><div id="pzBoard"></div><img id="pzPeek" alt=""></div>
 </section>
+
+<!-- BLOCCHI -->
+<section class="screen" id="blocks">
+  <div class="bar">
+    <button class="back" data-go="home" aria-label="Indietro">←</button>
+    <div class="t">🧱 Blocchi</div>
+    <div class="pill">🏆 <span id="bkBest">0</span></div>
+    <button class="help" id="bkNew" aria-label="Nuova partita">🔄</button>
+  </div>
+  <div class="bkscore" id="bkScore">0</div>
+  <div id="bkBoard"></div>
+  <div id="bkTray"></div>
+  <div class="hint" id="bkHint">Trascina i pezzi sulla griglia. Riempi una riga, una colonna o un quadrato 3×3 per farli sparire!</div>
+</section>
+<div id="bkFloat"></div>
+<div id="bkMsg"></div>
 
 <!-- GIOCO -->
 <section class="screen" id="play">
@@ -362,6 +399,18 @@
     <img id="pzWinImg" alt="">
     <button class="big" id="pzNext">Un altro puzzle</button>
     <button class="big alt" id="pzToList">Scegli un'immagine</button>
+  </div>
+</div>
+
+<div class="win" id="bkOver">
+  <div class="winbox">
+    <div style="font-size:54px">🧱</div>
+    <h2>Partita finita!</h2>
+    <p style="color:var(--muted);margin:0">Non c'è più posto per i pezzi.</p>
+    <div style="font-size:40px;font-weight:900;margin:10px 0" id="bkOverScore"></div>
+    <div style="font-weight:800;color:#f5b301;margin-bottom:10px" id="bkOverBest"></div>
+    <button class="big" id="bkAgain">Gioca ancora</button>
+    <button class="big alt" id="bkHome">Torna alla Home</button>
   </div>
 </div>
 
@@ -554,6 +603,7 @@ function show(id){
   if(id==="pick") renderPick();
   if(id==="free") fInit();
   if(id==="pzPick") renderPzPick();
+  if(id==="blocks") bkInit();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
@@ -664,6 +714,10 @@ function renderHome(){
   pb.innerHTML = `<div class="ico">🧩</div><b>Puzzle</b><small>Rimetti insieme i pezzi dell'immagine</small>`;
   pb.onclick = () => { say("Puzzle"); show("pzPick"); };
   m.insertBefore(pb, m.firstChild);
+  const kb = document.createElement("button"); kb.className = "mode blocks";
+  kb.innerHTML = `<div class="ico">🧱</div><b>Blocchi</b><small>Incastra i pezzi e fai sparire righe e quadrati</small>`;
+  kb.onclick = () => { say("Blocchi"); show("blocks"); };
+  m.insertBefore(kb, pb.nextSibling);
 }
 $("#chgBtn").onclick = () => show("who");
 
@@ -1242,7 +1296,7 @@ const PUZZLES = [
   {id:"treno", name:"Il trenino", cat:"bimbi"},
   {id:"gufo", name:"Il gufo nel bosco", cat:"bimbi"}
 ].map(x => Object.assign(x, {src:"puzzles/" + x.id + ".jpg"}));
-const PZ_SIZES = [{n:4,c:2,r:2},{n:6,c:3,r:2},{n:9,c:3,r:3},{n:12,c:4,r:3},{n:16,c:4,r:4},{n:20,c:5,r:4},{n:30,c:6,r:5}];
+const PZ_SIZES = [{n:4,c:2,r:2},{n:6,c:3,r:2},{n:9,c:3,r:3},{n:12,c:4,r:3},{n:16,c:4,r:4},{n:20,c:5,r:4},{n:30,c:6,r:5},{n:48,c:8,r:6},{n:70,c:10,r:7},{n:108,c:12,r:9}];
 function pzP(){
   const p = me(); if(!p) return null;
   if(!p.pzN) p.pzN = p.level===1 ? 6 : p.level===2 ? 12 : 20;
@@ -1385,7 +1439,8 @@ function pzLayout(scatter){
   const AW = area.clientWidth, AH = Math.max(320, window.innerHeight - area.getBoundingClientRect().top - 12);
   area.style.height = AH + "px";
   const wide = AW > AH;
-  const k = 1 + 1.25 * 1.68 / (wide ? pz.C : pz.R);
+  // con tanti pezzi il tabellone è più grande e i pezzi stanno in un mucchio
+  const k = pz.n>=48 ? 1.55 : 1 + 1.25 * 1.68 / (wide ? pz.C : pz.R);
   let bw, bh;
   if(wide){ bw = Math.min(AW / k, AW * 0.58, AH * 0.96 * 4/3); bh = bw * 3/4; }
   else { bh = Math.min(AH / k, AW * 0.96 * 3/4); bw = bh * 4/3; }
@@ -1406,12 +1461,17 @@ function pzLayout(scatter){
   area.querySelectorAll(".piece").forEach(e => e.remove());
   pz.pieces = [];
   const E = pz.edges;
-  for(let r=0; r<pz.R; r++) for(let c=0; c<pz.C; c++){
+  const cellsOrder = [];
+  for(let r=0; r<pz.R; r++) for(let c=0; c<pz.C; c++) cellsOrder.push([r,c]);
+  const isEdge = ([r,c]) => r===0 || c===0 || r===pz.R-1 || c===pz.C-1;
+  // prima i pezzi interni (sotto), poi quelli del bordo (sopra, più facili da trovare)
+  cellsOrder.sort((a,b) => (isEdge(a)?1:0) - (isEdge(b)?1:0) || Math.random()-.5);
+  for(const [r,c] of cellsOrder){
     const i = r*pz.C + c;
     const top = r===0 ? 0 : -E.h[r-1][c], bottom = r===pz.R-1 ? 0 : E.h[r][c];
     const left = c===0 ? 0 : -E.v[r][c-1], right = c===pz.C-1 ? 0 : E.v[r][c];
     const path = pzPath(pw, ph, T, top, right, bottom, left);
-    const cv = document.createElement("canvas"); cv.className = "piece";
+    const cv = document.createElement("canvas"); cv.className = "piece"; cv.dataset.i = i;
     const W = pw + 2*T, H = ph + 2*T;
     cv.width = Math.ceil(W*dpr); cv.height = Math.ceil(H*dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
     const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
@@ -1437,6 +1497,7 @@ function pzLayout(scatter){
     }
     pzPos(pc); area.appendChild(cv); pz.pieces.push(pc);
   }
+  pz.pieces.sort((a,b) => a.i - b.i);
   pzProg();
 }
 function pzPos(pc){ pc.el.style.transform = `translate(${pc.x}px, ${pc.y}px)`; }
@@ -1472,7 +1533,7 @@ function pzDrop(e){
   const d = pz && pz.drag.get(e.pointerId); if(!d) return;
   pz.drag.delete(e.pointerId);
   const pc = d.pc, g = pz.geo; pc.el.classList.remove("drag");
-  if(Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < 0.3*Math.min(g.pw, g.ph)){
+  if(Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < Math.max(16, 0.3*Math.min(g.pw, g.ph))){
     pc.x = pc.tx; pc.y = pc.ty; pc.placed = true; pzPos(pc);
     pc.el.classList.add("placed"); pc.el.style.zIndex = 1;
     pz.placed.add(pc.i); pzProg();
@@ -1485,6 +1546,7 @@ pzArea.addEventListener("pointercancel", pzDrop);
 pzArea.addEventListener("lostpointercapture", pzDrop);
 window.addEventListener("resize", () => { if($("#pzPlay").classList.contains("on")) pzLayout(false); });
 
+$("#pzSort").onclick = () => { if(pz && pz.img){ pzLayout(true); say("Pezzi riordinati: i bordi sono in cima"); } };
 $("#pzBack").onclick = () => { pzSave(); pz = null; show("pzPick"); };
 $("#pzGhost").onclick = () => {
   const p = me(); if(!p) return;
@@ -1525,6 +1587,186 @@ $("#pzNext").onclick = () => {
   pzStart(todo.length ? todo[0] : pick(all.filter(x => x.id!==cur)), p.pzN);
 };
 $("#pzToList").onclick = () => { $("#pzWin").classList.remove("on"); pz = null; show("pzPick"); };
+
+/* ================== BLOCCHI (tipo Woodoku) ================== */
+const BK_COLORS = ["#ef5350","#ffa726","#ffd54f","#66bb6a","#29b6f6","#7e57c2","#ec407a","#26a69a"];
+const bkS = s => s.split("/").map(r => [...r].map(ch => ch==="#"));
+const BK_SHAPES = {
+  easy: ["#","##","#/#","###","#/#/#","##/##","##/#.","##/.#","#./##",".#/##"],
+  mid:  ["####","#/#/#/#","###/#..","###/..#","#../###","..#/###","##/#./#.","##/.#/.#","#./#./##",".#/.#/##",
+         "###/.#.",".#./###","#./##/#.",".#/##/.#","##./.##",".##/##.","#./##/.#",".#/##/#."],
+  hard: ["#####","#/#/#/#/#","###/#../#..","###/..#/..#","#../#../###","..#/..#/###","###/###/###","#.#/###"]
+};
+function bkShapesFor(lv){
+  const e = BK_SHAPES.easy, m = BK_SHAPES.mid, d = BK_SHAPES.hard;
+  if(lv===1) return [...e, ...e, ...m.slice(0,6)];
+  if(lv===2) return [...e, ...m, ...m];
+  return [...e, ...m, ...m, ...d, ...d];
+}
+let bk = null;
+function bkNewPiece(lv){ return {cells:bkS(pick(bkShapesFor(lv))), color:pick(BK_COLORS)}; }
+function bkNewGame(){
+  const p = me(), lv = p ? p.level : 1;
+  bk = {grid:Array.from({length:81}, () => null), tray:[bkNewPiece(lv), bkNewPiece(lv), bkNewPiece(lv)], score:0, lv, over:false};
+  bkSave(); bkRender();
+}
+function bkSave(){ const p = me(); if(!p || !bk) return; p.bkSave = bk.over ? null : {grid:bk.grid, tray:bk.tray, score:bk.score, lv:bk.lv}; savePlayers(); }
+function bkInit(){
+  const p = me(); if(!p){ show("who"); return; }
+  if(!p.bkBest) p.bkBest = 0;
+  const s = p.bkSave;
+  if(s && s.grid && s.tray){ bk = {grid:s.grid, tray:s.tray, score:s.score||0, lv:s.lv||p.level, over:false}; bkRender(); }
+  else bkNewGame();
+  bkSize();
+}
+function bkSize(){
+  const wide = window.innerWidth > window.innerHeight && window.innerWidth >= 900;
+  const availW = Math.min(window.innerWidth - 32, 640), availH = window.innerHeight - (wide ? 330 : 380);
+  const cs = Math.floor((Math.min(availW, Math.max(260, availH)) - 12 - 8*3) / 9);
+  document.documentElement.style.setProperty("--bk", Math.max(24, Math.min(64, cs)) + "px");
+  bk && bkRenderTray();
+}
+window.addEventListener("resize", () => { if($("#blocks").classList.contains("on")) bkSize(); });
+const bkBox = i => { const r = Math.floor(i/9), c = i%9; return (Math.floor(r/3) + Math.floor(c/3)) % 2; };
+function bkRender(){
+  const b = $("#bkBoard");
+  if(b.children.length!==81){ b.innerHTML = ""; for(let i=0;i<81;i++){ const d = document.createElement("div"); d.className = "bk"; b.appendChild(d); } }
+  [...b.children].forEach((d,i) => {
+    d.className = "bk" + (bkBox(i) ? " alt" : "") + (bk.grid[i] ? " f" : "");
+    d.style.background = bk.grid[i] || "";
+  });
+  $("#bkScore").textContent = bk.score;
+  const p = me(); $("#bkBest").textContent = Math.max(p ? p.bkBest||0 : 0, bk.score);
+  bkRenderTray();
+}
+function bkFits(cells, r0, c0){
+  for(let r=0;r<cells.length;r++) for(let c=0;c<cells[0].length;c++){
+    if(!cells[r][c]) continue;
+    const R = r0+r, C = c0+c;
+    if(R<0 || C<0 || R>8 || C>8 || bk.grid[R*9+C]) return false;
+  }
+  return true;
+}
+function bkCanPlace(cells){ for(let r=0;r<9;r++) for(let c=0;c<9;c++) if(bkFits(cells,r,c)) return true; return false; }
+function bkPieceEl(pc, size){
+  const el = document.createElement("div"); el.className = "bkp";
+  el.style.gridTemplateColumns = `repeat(${pc.cells[0].length}, ${size}px)`;
+  pc.cells.forEach(row => row.forEach(on => {
+    const c = document.createElement("div"); c.className = on ? "bkc" : "";
+    c.style.width = c.style.height = size + "px"; if(on) c.style.background = pc.color;
+    el.appendChild(c);
+  }));
+  return el;
+}
+function bkRenderTray(){
+  const t = $("#bkTray"); t.innerHTML = "";
+  const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bk")) || 40;
+  bk.tray.forEach((pc, i) => {
+    const slot = document.createElement("div"); slot.className = "bkslot"; slot.dataset.i = i;
+    if(pc){
+      const el = bkPieceEl(pc, Math.round(cs*0.55));
+      if(!bkCanPlace(pc.cells)) el.classList.add("no");
+      slot.appendChild(el);
+    }
+    t.appendChild(slot);
+  });
+}
+/* trascinamento */
+let bkDrag = null;
+function bkCellAt(px, py, pc){
+  // px,py = angolo in alto a sinistra del pezzo trascinato (coordinate schermo)
+  const first = $("#bkBoard").children[0].getBoundingClientRect();
+  const cs = first.width + 3;
+  return {r: Math.round((py - first.top)/cs), c: Math.round((px - first.left)/cs)};
+}
+function bkPreview(pos){
+  const b = $("#bkBoard").children;
+  [...b].forEach(d => d.classList.remove("prev","prevclr"));
+  if(!pos || !bkDrag) return;
+  const cells = bkDrag.pc.cells;
+  if(!bkFits(cells, pos.r, pos.c)) return;
+  const g = bk.grid.slice();
+  cells.forEach((row,r) => row.forEach((on,c) => { if(on){ b[(pos.r+r)*9 + pos.c+c].classList.add("prev"); g[(pos.r+r)*9 + pos.c+c] = "x"; } }));
+  bkLines(g).forEach(i => b[i].classList.add("prevclr"));
+}
+function bkLines(g){
+  const out = new Set(); let n = 0;
+  for(let r=0;r<9;r++){ const ids = [...Array(9)].map((_,c) => r*9+c); if(ids.every(i => g[i])){ ids.forEach(i => out.add(i)); n++; } }
+  for(let c=0;c<9;c++){ const ids = [...Array(9)].map((_,r) => r*9+c); if(ids.every(i => g[i])){ ids.forEach(i => out.add(i)); n++; } }
+  for(let br=0;br<3;br++) for(let bc=0;bc<3;bc++){
+    const ids = []; for(let r=0;r<3;r++) for(let c=0;c<3;c++) ids.push((br*3+r)*9 + bc*3+c);
+    if(ids.every(i => g[i])){ ids.forEach(i => out.add(i)); n++; }
+  }
+  out.count = n; return out;
+}
+$("#bkTray").addEventListener("pointerdown", e => {
+  if(!bk || bk.over || bkDrag) return;
+  const slot = e.target.closest(".bkslot"); if(!slot) return;
+  const i = +slot.dataset.i, pc = bk.tray[i]; if(!pc) return;
+  e.preventDefault();
+  const cs = $("#bkBoard").children[0].getBoundingClientRect().width;
+  const fl = $("#bkFloat"); fl.innerHTML = ""; fl.appendChild(bkPieceEl(pc, cs)); fl.firstChild.style.gap = "3px";
+  fl.style.display = "block";
+  const w = pc.cells[0].length*(cs+3), hgt = pc.cells.length*(cs+3);
+  bkDrag = {i, pc, id:e.pointerId, w, h:hgt, lift: Math.max(70, hgt*0.6 + 40)};
+  slot.style.visibility = "hidden";
+  try{ $("#bkTray").setPointerCapture(e.pointerId); }catch(_){}
+  bkMove(e); beep(440,.05);
+});
+function bkMove(e){
+  if(!bkDrag || e.pointerId!==bkDrag.id) return;
+  const x = e.clientX - bkDrag.w/2, y = e.clientY - bkDrag.h - bkDrag.lift*0.5;
+  bkDrag.x = x; bkDrag.y = y;
+  $("#bkFloat").style.transform = `translate(${x}px, ${y}px)`;
+  bkDrag.pos = bkCellAt(x, y);
+  bkPreview(bkDrag.pos);
+}
+$("#bkTray").addEventListener("pointermove", bkMove);
+function bkEnd(e){
+  if(!bkDrag || e.pointerId!==bkDrag.id) return;
+  const d = bkDrag; bkDrag = null;
+  $("#bkFloat").style.display = "none"; bkPreview(null);
+  if(e.type==="pointerup" && d.pos && bkFits(d.pc.cells, d.pos.r, d.pos.c)) bkPlace(d.i, d.pos);
+  else { bkRenderTray(); }
+}
+$("#bkTray").addEventListener("pointerup", bkEnd);
+$("#bkTray").addEventListener("pointercancel", bkEnd);
+$("#bkTray").addEventListener("lostpointercapture", bkEnd);
+function bkMsg(t){ const m = $("#bkMsg"); m.textContent = t; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
+function bkPlace(i, pos){
+  const pc = bk.tray[i]; let placed = 0;
+  pc.cells.forEach((row,r) => row.forEach((on,c) => { if(on){ bk.grid[(pos.r+r)*9 + pos.c+c] = pc.color; placed++; } }));
+  bk.tray[i] = null; bk.score += placed;
+  beep(520,.08); bkRender();
+  const clr = bkLines(bk.grid);
+  if(clr.count){
+    const b = $("#bkBoard").children;
+    clr.forEach(k => b[k].classList.add("boom"));
+    bk.score += 18 * clr.count * clr.count;
+    [784,988,1175,1568].slice(0, 1 + clr.count).forEach((f,k) => setTimeout(() => beep(f,.15,"triangle"), k*90));
+    const words = ["Bravo!","Super!","Fantastico!","Incredibile!"];
+    bkMsg(words[Math.min(words.length-1, clr.count-1)] + (clr.count>1 ? " ×" + clr.count : ""));
+    if(clr.count>1) say(words[Math.min(words.length-1, clr.count-1)]);
+    setTimeout(() => { clr.forEach(k => bk.grid[k] = null); bkAfter(); }, 360);
+  } else bkAfter();
+}
+function bkAfter(){
+  if(bk.tray.every(x => !x)) bk.tray = [bkNewPiece(bk.lv), bkNewPiece(bk.lv), bkNewPiece(bk.lv)];
+  const p = me();
+  if(p && bk.score > (p.bkBest||0)) p.bkBest = bk.score;
+  bkRender();
+  if(!bk.tray.some(x => x && bkCanPlace(x.cells))){
+    bk.over = true; bkSave();
+    setTimeout(() => {
+      $("#bkOverScore").textContent = bk.score + " punti";
+      $("#bkOverBest").textContent = "🏆 Record: " + (p ? p.bkBest : bk.score);
+      $("#bkOver").classList.add("on"); say("Partita finita! Hai fatto " + bk.score + " punti");
+    }, 500);
+  } else bkSave();
+}
+$("#bkNew").onclick = () => { bkNewGame(); say("Nuova partita"); };
+$("#bkAgain").onclick = () => { $("#bkOver").classList.remove("on"); bkNewGame(); };
+$("#bkHome").onclick = () => { $("#bkOver").classList.remove("on"); show("home"); };
 
 /* ---------- Avvio ---------- */
 if(me()) show("home");
